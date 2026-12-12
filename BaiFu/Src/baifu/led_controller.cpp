@@ -1,5 +1,6 @@
 #include "baifu/controller/peripheral_controller.hpp"
-#include "stm32f4xx_hal.h"
+#include "FreeRTOS.h"
+#include "task.h"
 
 namespace baifu
 {
@@ -12,7 +13,7 @@ namespace baifu
                 for(int16_t i=0; i<numBlinks; ++i)
                 {
                     ledPin_.toggle();
-                    HAL_Delay(delayMs);
+                    vTaskDelay(pdMS_TO_TICKS(delayMs));
                 }
             }
             else if(numBlinks == -1)
@@ -20,7 +21,7 @@ namespace baifu
                 while(true)
                 {
                     ledPin_.toggle();
-                    HAL_Delay(delayMs);
+                    vTaskDelay(pdMS_TO_TICKS(delayMs));
                 }
             }
         }

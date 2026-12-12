@@ -1,3 +1,18 @@
+## 自己记录
+### 覆盖最新提交
+```bash
+git add .
+git commit --amend --no-edit
+git push --force-with-lease
+```
+
+### 覆盖上次提交（修改名字）
+```bash
+git add .
+git commit --amend -m "new name"
+git push --force-with-lease
+```
+
 ## AI生成相关基本语法
 
 ### 1. gitignore
