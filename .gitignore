@@ -7,9 +7,6 @@ mx.scratch
 # STM32 toolchain configuration
 !.settings
 
-# Legacy Keil project
-/MDK-ARM/
-
 # Local CMake configuration
 CMakeUserPresets.json
 
