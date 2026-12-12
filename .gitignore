@@ -1,0 +1,18 @@
+# Build artifacts
+/build/
+
+# STM32CubeMX temporary files
+mx.scratch
+
+# STM32 toolchain configuration
+!.settings
+
+# Legacy Keil project
+/MDK-ARM/
+
+# Local CMake configuration
+CMakeUserPresets.json
+
+# Operating system files
+.DS_Store
+Thumbs.db
