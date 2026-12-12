@@ -50,6 +50,8 @@ target_link_directories(${CMAKE_PROJECT_NAME} PRIVATE
 target_sources(${CMAKE_PROJECT_NAME} PRIVATE
     # Add user sources here
     ${CMAKE_SOURCE_DIR}/BaiFu/Src/application.cpp
+    ${CMAKE_SOURCE_DIR}/BaiFu/Src/baifu/pin_interface.cpp
+    ${CMAKE_SOURCE_DIR}/BaiFu/Src/baifu/led_controller.cpp
 )
 
 # Add include paths
