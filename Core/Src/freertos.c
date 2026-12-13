@@ -59,7 +59,14 @@ osThreadId_t led2TaskHandle;
 const osThreadAttr_t led2Task_attributes = {
   .name = "led2Task",
   .stack_size = 128 * 4,
-  .priority = (osPriority_t) osPriorityLow,
+  .priority = (osPriority_t) osPriorityNormal,
+};
+/* Definitions for commandTask */
+osThreadId_t commandTaskHandle;
+const osThreadAttr_t commandTask_attributes = {
+  .name = "commandTask",
+  .stack_size = 512 * 4,
+  .priority = (osPriority_t) osPriorityNormal,
 };
 
 /* Private function prototypes -----------------------------------------------*/
@@ -69,6 +76,7 @@ const osThreadAttr_t led2Task_attributes = {
 
 void vLed1_Task(void *argument);
 void vLed2_Task(void *argument);
+void vCommand_Task(void *argument);
 
 void MX_FREERTOS_Init(void); /* (MISRA C 2004 rule 8.1) */
 
@@ -104,6 +112,9 @@ void MX_FREERTOS_Init(void) {
 
   /* creation of led2Task */
   led2TaskHandle = osThreadNew(vLed2_Task, NULL, &led2Task_attributes);
+
+  /* creation of commandTask */
+  commandTaskHandle = osThreadNew(vCommand_Task, NULL, &commandTask_attributes);
 
   /* USER CODE BEGIN RTOS_THREADS */
   /* add threads, ... */
@@ -149,6 +160,24 @@ __weak void vLed2_Task(void *argument)
     osDelay(1);
   }
   /* USER CODE END vLed2_Task */
+}
+
+/* USER CODE BEGIN Header_vCommand_Task */
+/**
+* @brief Function implementing the commandTask thread.
+* @param argument: Not used
+* @retval None
+*/
+/* USER CODE END Header_vCommand_Task */
+__weak void vCommand_Task(void *argument)
+{
+  /* USER CODE BEGIN vCommand_Task */
+  /* Infinite loop */
+  for(;;)
+  {
+    osDelay(1);
+  }
+  /* USER CODE END vCommand_Task */
 }
 
 /* Private application code --------------------------------------------------*/

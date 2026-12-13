@@ -52,6 +52,7 @@ target_sources(${CMAKE_PROJECT_NAME} PRIVATE
     ${CMAKE_SOURCE_DIR}/BaiFu/Src/application.cpp
     ${CMAKE_SOURCE_DIR}/BaiFu/Src/baifu/pin_interface.cpp
     ${CMAKE_SOURCE_DIR}/BaiFu/Src/baifu/led_controller.cpp
+    ${CMAKE_SOURCE_DIR}/BaiFu/Src/baifu/serial_interface.cpp
 )
 
 # Add include paths
