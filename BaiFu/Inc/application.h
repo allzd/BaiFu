@@ -6,6 +6,8 @@ extern "C" {
 #endif
 
 void AppLoop(void);
+void AppPeripheralsInit(void);
+void AppQueuesInit(void);
 
 #ifdef __cplusplus
 }

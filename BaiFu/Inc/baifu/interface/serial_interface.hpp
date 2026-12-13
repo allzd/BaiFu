@@ -3,6 +3,7 @@
 
 #include "baifu/interface.hpp"
 #include "stm32f4xx_hal.h"
+#include "definitions.hpp"
 
 #include <cstdint>
 #include <functional>
@@ -59,7 +60,7 @@ namespace baifu
             /**
              * @brief 接收缓冲区大小
              */
-            static constexpr uint16_t bufferSize_ = 38;
+            static constexpr uint16_t bufferSize_ = baifu::BUFF_SIZE;
 
             /**
              * @brief 接收缓冲区

@@ -25,7 +25,7 @@
 
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
-
+#include "application.h"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -68,6 +68,20 @@ const osThreadAttr_t commandTask_attributes = {
   .stack_size = 512 * 4,
   .priority = (osPriority_t) osPriorityNormal,
 };
+/* Definitions for processTask */
+osThreadId_t processTaskHandle;
+const osThreadAttr_t processTask_attributes = {
+  .name = "processTask",
+  .stack_size = 128 * 4,
+  .priority = (osPriority_t) osPriorityNormal,
+};
+/* Definitions for queryTask */
+osThreadId_t queryTaskHandle;
+const osThreadAttr_t queryTask_attributes = {
+  .name = "queryTask",
+  .stack_size = 128 * 4,
+  .priority = (osPriority_t) osPriorityNormal,
+};
 
 /* Private function prototypes -----------------------------------------------*/
 /* USER CODE BEGIN FunctionPrototypes */
@@ -77,6 +91,8 @@ const osThreadAttr_t commandTask_attributes = {
 void vLed1_Task(void *argument);
 void vLed2_Task(void *argument);
 void vCommand_Task(void *argument);
+void vProcess_Task(void *argument);
+void vQuery_Task(void *argument);
 
 void MX_FREERTOS_Init(void); /* (MISRA C 2004 rule 8.1) */
 
@@ -87,7 +103,7 @@ void MX_FREERTOS_Init(void); /* (MISRA C 2004 rule 8.1) */
   */
 void MX_FREERTOS_Init(void) {
   /* USER CODE BEGIN Init */
-
+  AppQueuesInit();
   /* USER CODE END Init */
 
   /* USER CODE BEGIN RTOS_MUTEX */
@@ -115,6 +131,12 @@ void MX_FREERTOS_Init(void) {
 
   /* creation of commandTask */
   commandTaskHandle = osThreadNew(vCommand_Task, NULL, &commandTask_attributes);
+
+  /* creation of processTask */
+  processTaskHandle = osThreadNew(vProcess_Task, NULL, &processTask_attributes);
+
+  /* creation of queryTask */
+  queryTaskHandle = osThreadNew(vQuery_Task, NULL, &queryTask_attributes);
 
   /* USER CODE BEGIN RTOS_THREADS */
   /* add threads, ... */
@@ -178,6 +200,42 @@ __weak void vCommand_Task(void *argument)
     osDelay(1);
   }
   /* USER CODE END vCommand_Task */
+}
+
+/* USER CODE BEGIN Header_vProcess_Task */
+/**
+* @brief Function implementing the processTask thread.
+* @param argument: Not used
+* @retval None
+*/
+/* USER CODE END Header_vProcess_Task */
+__weak void vProcess_Task(void *argument)
+{
+  /* USER CODE BEGIN vProcess_Task */
+  /* Infinite loop */
+  for(;;)
+  {
+    osDelay(1);
+  }
+  /* USER CODE END vProcess_Task */
+}
+
+/* USER CODE BEGIN Header_vQuery_Task */
+/**
+* @brief Function implementing the queryTask thread.
+* @param argument: Not used
+* @retval None
+*/
+/* USER CODE END Header_vQuery_Task */
+__weak void vQuery_Task(void *argument)
+{
+  /* USER CODE BEGIN vQuery_Task */
+  /* Infinite loop */
+  for(;;)
+  {
+    osDelay(1);
+  }
+  /* USER CODE END vQuery_Task */
 }
 
 /* Private application code --------------------------------------------------*/

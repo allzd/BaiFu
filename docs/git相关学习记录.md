@@ -13,6 +13,18 @@ git commit --amend -m "new name"
 git push --force-with-lease
 ```
 
+### 合并上一次的提交
+```bash
+git reset --soft HEAD~2
+git commit -m "name"
+git push --force-with-lease
+```
+
+### 测试
+```bash
+ping github.com
+```
+
 ## AI生成相关基本语法
 
 ### 1. gitignore
