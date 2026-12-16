@@ -1,0 +1,68 @@
+#include "baifu/interface/timer_interface.hpp"
+#include "baifu/registry/handle_registry.hpp"
+
+#include "FreeRTOS.h"
+#include "stm32f4xx_hal_def.h"
+#include "stm32f4xx_hal_tim.h"
+#include "stm32f4xx_hal_tim_ex.h"
+#include "task.h"
+#include <cstdint>
+
+namespace baifu
+{
+    namespace timer
+    {
+        using baifu::registry::HandleRegistry;
+
+        using TimerRegistry = HandleRegistry<PWMSyncTimerPort, TIM_HandleTypeDef>;
+
+        PWMSyncTimerPort::PWMSyncTimerPort(TIM_HandleTypeDef *htim, const int32_t chan_pwm[4], const int32_t chan_pwmn[4])
+            : PWMTimerPort(htim)
+        {
+            // 注册外设句柄和控制器到句柄处理对象中
+            auto result = TimerRegistry::registry().emplace(htim_, this);
+            configASSERT(result.second);
+
+            // 注册回调函数
+            HAL_StatusTypeDef status = TimerRegistry::registerCallbacks(htim);
+            configASSERT(status == HAL_OK);
+
+            // 根据设置启动PWM定时器
+            for(uint8_t i=0; i<4; ++i)
+            {
+                if(chan_pwm[i] != -1)
+                {
+                    status = HAL_TIM_PWM_Start(htim_, chan_pwm[i]);
+                    configASSERT(status == HAL_OK);
+                }
+
+                if(chan_pwmn[i] != -1)
+                {
+                    status = HAL_TIMEx_PWMN_Start(htim_, chan_pwmn[i]);
+                    configASSERT(status == HAL_OK);
+                }
+            }
+        }
+
+        void PWMSyncTimerPort::setPulses(int16_t pulse1, int16_t pulse2, int16_t pulse3, int16_t pulse4)
+        {
+            uint32_t arr = __HAL_TIM_GET_AUTORELOAD(htim_);
+
+            // 限幅输出
+            auto clamp = [arr](int16_t pulse) -> uint32_t
+            {
+                if(pulse < 0)
+                    return 0;
+
+                uint32_t value = static_cast<uint32_t>(pulse);
+
+                return value > arr ? arr+1 : value;
+            };
+
+            __HAL_TIM_SET_COMPARE(htim_, TIM_CHANNEL_1, clamp(pulse1));
+            __HAL_TIM_SET_COMPARE(htim_, TIM_CHANNEL_2, clamp(pulse2));
+            __HAL_TIM_SET_COMPARE(htim_, TIM_CHANNEL_3, clamp(pulse3));
+            __HAL_TIM_SET_COMPARE(htim_, TIM_CHANNEL_4, clamp(pulse4));
+        }
+    }
+}

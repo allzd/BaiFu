@@ -1,7 +1,9 @@
 #include "application.h"
 #include "baifu/frames.hpp"
 #include "main.h"
+#include "stm32f4xx_hal_tim.h"
 #include "usart.h"
+#include "tim.h"
 
 #include "FreeRTOS.h"
 #include "task.h"
@@ -13,6 +15,7 @@
 #include "baifu/interface/serial_interface.hpp"
 #include "baifu/interface/pin_interface.hpp"
 #include "baifu/controller/peripheral_controller.hpp"
+#include "baifu/interface/timer_interface.hpp"
 #include "queues.hpp"
 #include "baifu/parser.hpp"
 #include "baifu/visitor.hpp"
@@ -26,6 +29,7 @@
 using baifu::pin::GpioOutputPin;
 using baifu::controller::LedController;
 using baifu::serial::UartAsyncSerialPort;
+using baifu::timer::PWMSyncTimerPort;
 
 
 // 获取led1任务的句柄
@@ -35,8 +39,12 @@ extern "C" osThreadId_t queryTaskHandle;
 // 获取串口接收任务的句柄
 extern "C" osThreadId_t processTaskHandle;
 
-// 定义一个全局指针
+// 定义controller的全局指针
 UartAsyncSerialPort *gUart1 = nullptr;
+PWMSyncTimerPort *gMotorTimer = nullptr;
+PWMSyncTimerPort *gServoTimer = nullptr;
+
+volatile uint32_t tim7Ticks = 0;
 
 
 /**
@@ -44,8 +52,36 @@ UartAsyncSerialPort *gUart1 = nullptr;
  */
 extern "C" void AppPeripheralsInit(void)
 {
+    // 串口
     static UartAsyncSerialPort serial(&huart1);
     gUart1 = &serial;
+
+    // 定时器TIM8：电机PWM
+    const int32_t motor_pwm[4] = {TIM_CHANNEL_1, TIM_CHANNEL_2, -1, -1};
+    const int32_t motor_pwmn[4] = {-1, -1, -1, -1};
+    // 初始化控制器
+    static PWMSyncTimerPort motorTimer(&htim8, motor_pwm, motor_pwmn);
+    gMotorTimer = &motorTimer;
+
+    // 定时器TIM7：普通舵机定时器
+    const int32_t no_pwm[4] = {-1, -1, -1, -1};
+    // 初始化控制器
+    static PWMSyncTimerPort servoTimer(&htim7, no_pwm, no_pwm);
+    gServoTimer = &servoTimer;
+
+    // 测试PWM
+    gMotorTimer->setPulses(8400, 4200, 0, 0);
+
+    gServoTimer->timElapsedCompleteCallback = []()
+    {
+        static uint16_t count = 0;
+        if(++count >= 25)
+        {
+            count = 0;
+
+            osThreadFlagsSet(led1TaskHandle, 0x02);
+        }
+    };
 }
 
 
@@ -62,15 +98,30 @@ extern "C" void vLed1_Task(void *argument)
 
     led1.setHigh();
 
+    // 此时调度器已经启动，可以开启定时中断
+    HAL_StatusTypeDef status = gServoTimer->startIT();
+    configASSERT(status == HAL_OK);
+
     while(1)
     {
         // 等待事件组第一位的信号 - 一直等待到信号来
-        uint32_t flag = osThreadFlagsWait(0x01, osFlagsWaitAny, osWaitForever);
+        // 其中第0位是UART的数据到来信号，第1位是TIM7定时满500ms信号
+        uint32_t flags = osThreadFlagsWait(0x03, osFlagsWaitAny, osWaitForever);
 
-        // 一旦等待成功，则自动清除信号
-        if(flag == 0x01)
+        // 排除错误返回值
+        if(flags & osFlagsError)
+            continue;
+
+        // UART接收事件
+        if(flags & 0x01)
         {
             controller1.blink(2, 100);
+        }
+
+        // TIM7定时事件
+        if(flags & 0x02)
+        {
+            led1.toggle();
         }
     }
 }
