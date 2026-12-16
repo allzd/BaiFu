@@ -25,15 +25,15 @@ namespace baifu
         uint16_t crc;
     };
 
-    // 只是定义一下，因为FrameVistor要用
+    // 只是定义一下，因为FrameVisitor要用
     struct PingFrame;
 
     /**
      * @brief 数据帧业务层抽象基类
      */
-    struct FrameVistor
+    struct FrameVisitor
     {
-        virtual ~FrameVistor() = default;
+        virtual ~FrameVisitor() = default;
         virtual void visit(const PingFrame &f) = 0;
     };
 
@@ -47,7 +47,7 @@ namespace baifu
 
         virtual ~Frame() = default;
 
-        virtual void accept(FrameVistor &v) const = 0;
+        virtual void accept(FrameVisitor &v) const = 0;
     };
 
     /**
@@ -57,7 +57,7 @@ namespace baifu
     {
         PingFrame() : Frame(FT_Ping) {}
 
-        void accept(FrameVistor &v) const override
+        void accept(FrameVisitor &v) const override
         {
             v.visit(*this);
         }

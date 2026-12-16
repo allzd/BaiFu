@@ -3,7 +3,6 @@
 
 #include "baifu/frames.hpp"
 #include "definitions.hpp"
-#include "stm32f4xx.h"
 #include "utils.h"
 #include <cstdint>
 #include <cstdio>

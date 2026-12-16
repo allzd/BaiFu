@@ -11,7 +11,7 @@
 
 namespace baifu
 {
-    struct AppVisitor : public FrameVistor
+    struct AppVisitor : public FrameVisitor
     {
         void visit(const PingFrame &) override
         {
