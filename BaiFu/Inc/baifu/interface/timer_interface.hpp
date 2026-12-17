@@ -66,7 +66,7 @@ namespace baifu
             }
 
             /**
-             * @brief 重装值清零
+             * @brief 当前计数值清零
              */
             void resetCounter()
             {
@@ -99,6 +99,36 @@ namespace baifu
              * @brief 回调函数
              */
             std::function<void()> timElapsedCompleteCallback;
+        };
+
+        /**
+         * @brief 软件定时器句柄
+         */
+        struct PROC_HandleTypeDef
+        {
+            uint16_t timer;
+            uint16_t counter = 0;
+        };
+
+        /**
+         * @brief 基于周期任务的软件定时器
+         */
+        class ProcessAsyncTimerPort
+        {
+        public:
+            explicit ProcessAsyncTimerPort(PROC_HandleTypeDef* proc);
+
+            ~ProcessAsyncTimerPort();
+
+            // 禁止拷贝构造和拷贝赋值
+            ProcessAsyncTimerPort(const ProcessAsyncTimerPort &) = delete;
+            ProcessAsyncTimerPort &operator=(const ProcessAsyncTimerPort &) = delete;
+
+            // 定时完成回调函数
+            std::function<void()> timElapsedCompleteCallback;
+
+        private:
+            PROC_HandleTypeDef* proc_;
         };
     }
 }

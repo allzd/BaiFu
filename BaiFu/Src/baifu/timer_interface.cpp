@@ -1,4 +1,5 @@
 #include "baifu/interface/timer_interface.hpp"
+#include "FreeRTOSConfig.h"
 #include "baifu/registry/handle_registry.hpp"
 
 #include "FreeRTOS.h"
@@ -63,6 +64,26 @@ namespace baifu
             __HAL_TIM_SET_COMPARE(htim_, TIM_CHANNEL_2, clamp(pulse2));
             __HAL_TIM_SET_COMPARE(htim_, TIM_CHANNEL_3, clamp(pulse3));
             __HAL_TIM_SET_COMPARE(htim_, TIM_CHANNEL_4, clamp(pulse4));
+        }
+
+        using ProcessTimerRegistry = HandleRegistry<ProcessAsyncTimerPort, PROC_HandleTypeDef>;
+
+        ProcessAsyncTimerPort::ProcessAsyncTimerPort(PROC_HandleTypeDef *proc):proc_(proc)
+        {
+            configASSERT(proc_ != nullptr);
+            configASSERT(proc_->timer > 0);
+
+            // 初始化剩余计数时间
+            proc_->counter = proc_->timer;
+
+            // 注册软件定时器对象
+            auto result = ProcessTimerRegistry::registry().emplace(proc_, this);
+            configASSERT(result.second);
+        }
+
+        ProcessAsyncTimerPort::~ProcessAsyncTimerPort()
+        {
+            ProcessTimerRegistry::registry().erase(proc_);
         }
     }
 }

@@ -24,20 +24,26 @@
 #include <cstdint>
 #include <cstring>
 #include <iterator>
+#include <stdint.h>
 #include <sys/types.h>
 
 using baifu::pin::GpioOutputPin;
 using baifu::controller::LedController;
 using baifu::serial::UartAsyncSerialPort;
 using baifu::timer::PWMSyncTimerPort;
+using baifu::timer::PROC_HandleTypeDef;
+using baifu::timer::ProcessAsyncTimerPort;
 
 
 // 获取led1任务的句柄
 extern "C" osThreadId_t led1TaskHandle;
+// 获取led2任务的句柄
+extern "C" osThreadId_t led2TaskHandle;
 // 获取串口发送任务的句柄
 extern "C" osThreadId_t queryTaskHandle;
 // 获取串口接收任务的句柄
 extern "C" osThreadId_t processTaskHandle;
+
 
 // 定义controller的全局指针
 UartAsyncSerialPort *gUart1 = nullptr;
@@ -45,6 +51,7 @@ PWMSyncTimerPort *gMotorTimer = nullptr;
 PWMSyncTimerPort *gServoTimer = nullptr;
 
 volatile uint32_t tim7Ticks = 0;
+volatile uint32_t processTimerTicks = 0;
 
 
 /**
@@ -56,6 +63,7 @@ extern "C" void AppPeripheralsInit(void)
     static UartAsyncSerialPort serial(&huart1);
     gUart1 = &serial;
 
+
     // 定时器TIM8：电机PWM
     const int32_t motor_pwm[4] = {TIM_CHANNEL_1, TIM_CHANNEL_2, -1, -1};
     const int32_t motor_pwmn[4] = {-1, -1, -1, -1};
@@ -63,12 +71,12 @@ extern "C" void AppPeripheralsInit(void)
     static PWMSyncTimerPort motorTimer(&htim8, motor_pwm, motor_pwmn);
     gMotorTimer = &motorTimer;
 
+
     // 定时器TIM7：普通舵机定时器
     const int32_t no_pwm[4] = {-1, -1, -1, -1};
     // 初始化控制器
     static PWMSyncTimerPort servoTimer(&htim7, no_pwm, no_pwm);
     gServoTimer = &servoTimer;
-
     // 测试PWM
     gMotorTimer->setPulses(8400, 4200, 0, 0);
 
@@ -81,6 +89,24 @@ extern "C" void AppPeripheralsInit(void)
 
             osThreadFlagsSet(led1TaskHandle, 0x02);
         }
+    };
+
+
+    // 软件定时器1：500ms周期
+    static PROC_HandleTypeDef ledTimerHandle{1000};
+    static ProcessAsyncTimerPort ledTimer(&ledTimerHandle);
+    ledTimer.timElapsedCompleteCallback = []()
+    {
+        osThreadFlagsSet(led2TaskHandle, 0x01);
+    };
+
+
+    // 软件定时2：100ms周期
+    static PROC_HandleTypeDef testTimerHandle{100};
+    static ProcessAsyncTimerPort testTimer(&testTimerHandle);
+    testTimer.timElapsedCompleteCallback = []()
+    {
+        ++processTimerTicks;
     };
 }
 
@@ -141,7 +167,15 @@ extern "C" void vLed2_Task(void *argument)
 
     while(1)
     {
-        controller2.blink(4, 500);
+        uint32_t flags = osThreadFlagsWait(0x01, osFlagsWaitAny, osWaitForever);
+
+        if(flags & osFlagsError)
+            continue;
+
+        if(flags & 0x01)
+        {
+            led2.toggle();
+        }
     }
 }
 
