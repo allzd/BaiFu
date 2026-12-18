@@ -1,6 +1,7 @@
 #include "application.h"
 #include "baifu/frames.hpp"
 #include "main.h"
+#include "projdefs.h"
 #include "stm32f4xx_hal_tim.h"
 #include "usart.h"
 #include "tim.h"
@@ -16,6 +17,7 @@
 #include "baifu/interface/pin_interface.hpp"
 #include "baifu/controller/peripheral_controller.hpp"
 #include "baifu/interface/timer_interface.hpp"
+#include "baifu/controller/motor_controller.hpp"
 #include "queues.hpp"
 #include "baifu/parser.hpp"
 #include "baifu/visitor.hpp"
@@ -27,12 +29,15 @@
 #include <stdint.h>
 #include <sys/types.h>
 
+#define MOTOR_BRINGUP_SELF_TEST 1
+
 using baifu::pin::GpioOutputPin;
 using baifu::controller::LedController;
 using baifu::serial::UartAsyncSerialPort;
 using baifu::timer::PWMSyncTimerPort;
 using baifu::timer::PROC_HandleTypeDef;
 using baifu::timer::ProcessAsyncTimerPort;
+using baifu::controller::MotorController;
 
 
 // 获取led1任务的句柄
@@ -49,6 +54,7 @@ extern "C" osThreadId_t processTaskHandle;
 UartAsyncSerialPort *gUart1 = nullptr;
 PWMSyncTimerPort *gMotorTimer = nullptr;
 PWMSyncTimerPort *gServoTimer = nullptr;
+MotorController *gMotorController = nullptr;
 
 volatile uint32_t tim7Ticks = 0;
 volatile uint32_t processTimerTicks = 0;
@@ -65,7 +71,7 @@ extern "C" void AppPeripheralsInit(void)
 
 
     // 定时器TIM8：电机PWM
-    const int32_t motor_pwm[4] = {TIM_CHANNEL_1, TIM_CHANNEL_2, -1, -1};
+    const int32_t motor_pwm[4] = {TIM_CHANNEL_1, TIM_CHANNEL_2, TIM_CHANNEL_3, TIM_CHANNEL_4};
     const int32_t motor_pwmn[4] = {-1, -1, -1, -1};
     // 初始化控制器
     static PWMSyncTimerPort motorTimer(&htim8, motor_pwm, motor_pwmn);
@@ -77,6 +83,9 @@ extern "C" void AppPeripheralsInit(void)
     // 初始化控制器
     static PWMSyncTimerPort servoTimer(&htim7, no_pwm, no_pwm);
     gServoTimer = &servoTimer;
+
+
+    /*
     // 测试PWM
     gMotorTimer->setPulses(8400, 4200, 0, 0);
 
@@ -90,6 +99,7 @@ extern "C" void AppPeripheralsInit(void)
             osThreadFlagsSet(led1TaskHandle, 0x02);
         }
     };
+    */
 
 
     // 软件定时器1：500ms周期
@@ -108,6 +118,12 @@ extern "C" void AppPeripheralsInit(void)
     {
         ++processTimerTicks;
     };
+
+
+    // 电机控制器
+    static MotorController motorController(*gMotorTimer);
+    gMotorController = &motorController;
+    gMotorController->stop(0, 0);
 }
 
 
@@ -164,6 +180,58 @@ extern "C" void vLed2_Task(void *argument)
     LedController controller2(led2);
 
     led2.setHigh();
+
+    #if MOTOR_BRINGUP_SELF_TEST
+    {
+        // 正转
+        for(uint32_t i=10000; i<16800; i+=68)
+        {
+            gMotorController->setSpeed(0, i);
+            gMotorController->setSpeed(1, i);
+            vTaskDelay(pdMS_TO_TICKS(100));
+        }
+        vTaskDelay(pdMS_TO_TICKS(1000));
+
+        // 滑行
+        gMotorController->stop(0, 0);
+        gMotorController->stop(1, 0);
+        vTaskDelay(pdMS_TO_TICKS(1000));
+
+        // 刹车
+        gMotorController->stop(0, 1);
+        gMotorController->stop(1, 1);
+        vTaskDelay(pdMS_TO_TICKS(100));
+
+        // 滑行
+        gMotorController->stop(0, 0);
+        gMotorController->stop(1, 1);
+        vTaskDelay(pdMS_TO_TICKS(100));
+
+        // 反转
+        for(uint32_t i=10000; i<16800; i+=68)
+        {
+            gMotorController->setSpeed(0, -i);
+            gMotorController->setSpeed(1, -i);
+            vTaskDelay(pdMS_TO_TICKS(100));
+        }
+        vTaskDelay(pdMS_TO_TICKS(1000));
+
+        // 滑行
+        gMotorController->stop(0, 0);
+        gMotorController->stop(1, 0);
+        vTaskDelay(pdMS_TO_TICKS(1000));
+
+        // 刹车
+        gMotorController->stop(0, 1);
+        gMotorController->stop(1, 1);
+        vTaskDelay(pdMS_TO_TICKS(100));
+
+        // 滑行
+        gMotorController->stop(0, 0);
+        gMotorController->stop(1, 1);
+        vTaskDelay(pdMS_TO_TICKS(100));
+    }
+    #endif
 
     while(1)
     {
