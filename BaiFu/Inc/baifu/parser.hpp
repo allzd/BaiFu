@@ -151,16 +151,63 @@ namespace baifu
         {
             switch (rf.type)
             {
-                // 当前只有Ping指令
+                // Ping指令
                 case FT_Ping:
+                {
                     if(rf.len == 0)
                         return &ping_;
                     break;
+                }
+                // 电机转动指令
+                case FT_MotorMove:
+                {
+                    // 判断指令长度是否合法
+                    if(rf.len != 3)
+                        return nullptr;
+
+                    // 判断电机id是否合法
+                    if((rf.payload[0] > 2) && (rf.payload[0] < 1))
+                        return nullptr;
+
+                    // 获取电机id号
+                    uint8_t motor_id = rf.payload[0] - 1;
+                    // 获取CCR的值 - 大端模式
+                    uint16_t raw = (static_cast<uint16_t>(rf.payload[1]) << 8) | rf.payload[2];
+
+                    // 保存数据并返回
+                    motorSpeed_.motor = motor_id;
+                    motorSpeed_.pulse = static_cast<int16_t>(raw);
+                    return &motorSpeed_;
+                    break;
+                }
+                // 电机停转指令
+                case FT_MotorStop:
+                {
+                    // 判断指令长度是否合法
+                    if(rf.len != 2)
+                        return nullptr;
+
+                    // 判断电机id是否合法
+                    if((rf.payload[0] > 2) && (rf.payload[0] < 1))
+                        return nullptr;
+
+                    // 判断刹车数据是否合法
+                    if(rf.payload[1] > 1)
+                        return nullptr;
+
+                    // 保存数据并返回
+                    motorStop_.motor = rf.payload[0] - 1;
+                    motorStop_.brake = rf.payload[1];
+                    return &motorStop_;
+                    break;
+                }
             }
             return nullptr;
         }
     private:
         PingFrame ping_;
+        MotorSpeedFrame motorSpeed_;
+        MotorStopFrame motorStop_;
     };
 }
 

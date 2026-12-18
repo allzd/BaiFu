@@ -29,7 +29,7 @@
 #include <stdint.h>
 #include <sys/types.h>
 
-#define MOTOR_BRINGUP_SELF_TEST 1
+#define MOTOR_BRINGUP_SELF_TEST 0
 
 using baifu::pin::GpioOutputPin;
 using baifu::controller::LedController;
@@ -300,7 +300,8 @@ extern "C" void vProcess_Task(void *argument)
 
     baifu::FrameParser parser;
     baifu::FrameDecoder decoder;
-    baifu::AppVisitor visitor;
+    configASSERT(gMotorController != nullptr);
+    baifu::AppVisitor visitor(*gMotorController);
 
     Message m{};
 

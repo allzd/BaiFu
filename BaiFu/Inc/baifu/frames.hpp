@@ -11,7 +11,9 @@ namespace baifu
      */
     enum FrameType: uint8_t
     {
-        FT_Ping = 0x01
+        FT_Ping = 0x01,
+        FT_MotorMove = 0x02,
+        FT_MotorStop = 0x03
     };
 
     /**
@@ -27,6 +29,8 @@ namespace baifu
 
     // 只是定义一下，因为FrameVisitor要用
     struct PingFrame;
+    struct MotorSpeedFrame;
+    struct MotorStopFrame;
 
     /**
      * @brief 数据帧业务层抽象基类
@@ -35,6 +39,8 @@ namespace baifu
     {
         virtual ~FrameVisitor() = default;
         virtual void visit(const PingFrame &f) = 0;
+        virtual void visit(const MotorSpeedFrame &f) = 0;
+        virtual void visit(const MotorStopFrame &f) = 0;
     };
 
     /**
@@ -56,6 +62,38 @@ namespace baifu
     struct PingFrame : public Frame
     {
         PingFrame() : Frame(FT_Ping) {}
+
+        void accept(FrameVisitor &v) const override
+        {
+            v.visit(*this);
+        }
+    };
+
+    /**
+     * @brief 电机速度指令类
+     */
+    struct MotorSpeedFrame : public Frame
+    {
+        uint8_t motor = 0;
+        int16_t pulse = 0;
+
+        MotorSpeedFrame() : Frame(FT_MotorMove) {}
+
+        void accept(FrameVisitor &v) const override
+        {
+            v.visit(*this);
+        }
+    };
+
+    /**
+     * @brief 电机刹车指令类
+     */
+    struct MotorStopFrame : public Frame
+    {
+        uint8_t motor = 0;
+        uint8_t brake = 0;
+
+        MotorStopFrame() : Frame(FT_MotorStop) {}
 
         void accept(FrameVisitor &v) const override
         {
