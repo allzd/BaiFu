@@ -15,6 +15,9 @@ namespace baifu
 
     // 指令类型定义
     inline constexpr uint8_t PONG = 0x01;
+
+    // 返回上位机指令定义 - 发送电机转速
+    inline constexpr uint8_t RPMS = 0x02;
 }
 
 #endif

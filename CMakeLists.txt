@@ -57,6 +57,7 @@ target_sources(${CMAKE_PROJECT_NAME} PRIVATE
     ${CMAKE_SOURCE_DIR}/BaiFu/Src/baifu/timer_interface.cpp
     ${CMAKE_SOURCE_DIR}/BaiFu/Src/baifu/handle_registry.cpp
     ${CMAKE_SOURCE_DIR}/BaiFu/Src/baifu/motor_controller.cpp
+    ${CMAKE_SOURCE_DIR}/BaiFu/Src/baifu/encoder_controller.cpp
 )
 
 # Add include paths

@@ -57,6 +57,7 @@ namespace baifu
 
                     if(status != HAL_OK)
                         return status;
+                    
                     // 注册接收回调函数 - 接收事件回调
                     return HAL_UART_RegisterRxEventCallback(h, &HandleRegistry::C_RxEvent);
                 }

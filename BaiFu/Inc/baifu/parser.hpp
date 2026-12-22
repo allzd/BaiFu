@@ -166,7 +166,7 @@ namespace baifu
                         return nullptr;
 
                     // 判断电机id是否合法
-                    if((rf.payload[0] > 2) && (rf.payload[0] < 1))
+                    if((rf.payload[0] > 2) || (rf.payload[0] < 1))
                         return nullptr;
 
                     // 获取电机id号
@@ -188,7 +188,7 @@ namespace baifu
                         return nullptr;
 
                     // 判断电机id是否合法
-                    if((rf.payload[0] > 2) && (rf.payload[0] < 1))
+                    if((rf.payload[0] > 2) || (rf.payload[0] < 1))
                         return nullptr;
 
                     // 判断刹车数据是否合法
@@ -201,6 +201,14 @@ namespace baifu
                     return &motorStop_;
                     break;
                 }
+
+                // 电机查询转速指令
+                case FT_EncoderGetValues:
+                {
+                    if(rf.len != 0)
+                        return nullptr;
+                    return &encoderGetValues_;
+                }
             }
             return nullptr;
         }
@@ -208,6 +216,7 @@ namespace baifu
         PingFrame ping_;
         MotorSpeedFrame motorSpeed_;
         MotorStopFrame motorStop_;
+        EncoderGetValuesFrame encoderGetValues_;
     };
 }
 

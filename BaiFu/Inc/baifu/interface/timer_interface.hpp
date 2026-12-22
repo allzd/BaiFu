@@ -130,6 +130,32 @@ namespace baifu
         private:
             PROC_HandleTypeDef* proc_;
         };
+
+        /**
+         * @brief 编码器处理类
+         */
+        class CountSyncTimerPort : public CountTimer
+        {
+        public:
+            explicit CountSyncTimerPort(TIM_HandleTypeDef *htim);
+
+            // 禁止拷贝赋值和拷贝构造
+            CountSyncTimerPort(const CountSyncTimerPort &) = delete;
+            CountSyncTimerPort &operator=(const CountSyncTimerPort &) = delete;
+
+            /**
+             * @brief 计算上次调用到本次调用之间的有符号计数增量
+             */
+            int32_t count() override;
+        private:
+            TIM_HandleTypeDef *htim_;
+
+            int32_t last_ = 0;
+
+            static constexpr int32_t ENC_PERIOD = 65536;
+
+            static constexpr int32_t ENC_HALF_PERIOD = ENC_PERIOD/2;
+        };
     }
 }
 

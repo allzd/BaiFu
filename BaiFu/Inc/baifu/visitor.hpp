@@ -3,6 +3,7 @@
 
 #include "baifu/frames.hpp"
 #include "baifu/controller/motor_controller.hpp"
+#include "baifu/controller/encoder_controller.hpp"
 #include "cmsis_os2.h"
 #include "definitions.hpp"
 #include "utils.h"
@@ -14,7 +15,10 @@ namespace baifu
 {
     struct AppVisitor : public FrameVisitor
     {
-        explicit AppVisitor(controller::MotorController &motor) : motor_(motor){}
+        explicit AppVisitor(controller::MotorController &motor,
+                            controller::EncoderController &encoder)
+        : motor_(motor), encoder_(encoder)
+        {}
 
         void visit(const PingFrame &) override
         {
@@ -37,8 +41,25 @@ namespace baifu
             motor_.stop(f.motor, f.brake);
         }
 
+        void visit(const EncoderGetValuesFrame &f) override
+        {
+            (void)f;
+
+            auto rmps = encoder_.getRPMs();
+
+            static_assert(sizeof(float) == 4);
+
+            Message m{};
+
+            m.size = build_frame(RPMS, reinterpret_cast<const uint8_t *>(rmps.data()), 2*sizeof(float), m.data, sizeof(m.data));
+
+            osMessageQueuePut(queryQueue, &m, 0, osWaitForever);
+        }
+
+
     private:
         controller::MotorController &motor_;
+        controller::EncoderController &encoder_;
     };
 }
 

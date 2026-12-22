@@ -3,6 +3,7 @@
 #include "baifu/registry/handle_registry.hpp"
 
 #include "FreeRTOS.h"
+#include "stm32_hal_legacy.h"
 #include "stm32f4xx_hal_def.h"
 #include "stm32f4xx_hal_tim.h"
 #include "stm32f4xx_hal_tim_ex.h"
@@ -66,8 +67,8 @@ namespace baifu
             __HAL_TIM_SET_COMPARE(htim_, TIM_CHANNEL_4, clamp(pulse4));
         }
 
-        using ProcessTimerRegistry = HandleRegistry<ProcessAsyncTimerPort, PROC_HandleTypeDef>;
 
+        using ProcessTimerRegistry = HandleRegistry<ProcessAsyncTimerPort, PROC_HandleTypeDef>;
         ProcessAsyncTimerPort::ProcessAsyncTimerPort(PROC_HandleTypeDef *proc):proc_(proc)
         {
             configASSERT(proc_ != nullptr);
@@ -84,6 +85,43 @@ namespace baifu
         ProcessAsyncTimerPort::~ProcessAsyncTimerPort()
         {
             ProcessTimerRegistry::registry().erase(proc_);
+        }
+
+
+        CountSyncTimerPort::CountSyncTimerPort(TIM_HandleTypeDef *htim) : htim_(htim)
+        {
+            configASSERT(htim != nullptr);
+
+            configASSERT(__HAL_TIM_GET_AUTORELOAD(htim_) == 65535);
+
+            __HAL_TIM_SET_COUNTER(htim_, 0);
+
+            HAL_StatusTypeDef status = HAL_TIM_Encoder_Start(htim_, TIM_CHANNEL_ALL);
+
+            configASSERT(status == HAL_OK);
+        }
+
+        int32_t CountSyncTimerPort::count()
+        {
+            int32_t now = __HAL_TIM_GET_COUNTER(htim_);
+
+            int32_t diff = now - last_;
+
+
+            // 这里做了一个假设 - 两次采样之间，编码器的实际净计数增量的绝对值一定小于半个计数周期
+            // 这里是用来判断反转(计数值减小)溢出的
+            if(diff > ENC_HALF_PERIOD)
+            {
+                diff -= ENC_PERIOD;
+            }
+            // 这里是用来判断正转(计数值增大)溢出的
+            if(diff < -ENC_HALF_PERIOD)
+            {
+                diff += ENC_PERIOD;
+            }
+
+            last_ = now;
+            return diff;
         }
     }
 }

@@ -18,6 +18,7 @@
 #include "baifu/controller/peripheral_controller.hpp"
 #include "baifu/interface/timer_interface.hpp"
 #include "baifu/controller/motor_controller.hpp"
+#include "baifu/controller/encoder_controller.hpp"
 #include "queues.hpp"
 #include "baifu/parser.hpp"
 #include "baifu/visitor.hpp"
@@ -38,6 +39,8 @@ using baifu::timer::PWMSyncTimerPort;
 using baifu::timer::PROC_HandleTypeDef;
 using baifu::timer::ProcessAsyncTimerPort;
 using baifu::controller::MotorController;
+using baifu::controller::EncoderController;
+using baifu::timer::CountSyncTimerPort;
 
 
 // 获取led1任务的句柄
@@ -55,6 +58,7 @@ UartAsyncSerialPort *gUart1 = nullptr;
 PWMSyncTimerPort *gMotorTimer = nullptr;
 PWMSyncTimerPort *gServoTimer = nullptr;
 MotorController *gMotorController = nullptr;
+EncoderController *gEncoderController = nullptr;
 
 volatile uint32_t tim7Ticks = 0;
 volatile uint32_t processTimerTicks = 0;
@@ -124,6 +128,51 @@ extern "C" void AppPeripheralsInit(void)
     static MotorController motorController(*gMotorTimer);
     gMotorController = &motorController;
     gMotorController->stop(0, 0);
+
+
+    // 两路硬件编码器计数接口
+    static CountSyncTimerPort encoderPort1(&htim2);
+    static CountSyncTimerPort encoderPort2(&htim4);
+
+    // 编码控制器
+    static EncoderController encoderController({&encoderPort1, &encoderPort2}, {1540.0f, 1540.0f}, {1, 1});
+    gEncoderController = &encoderController;
+
+    // 软件定时器 - 100ms的查询
+    static PROC_HandleTypeDef encoderTimerHandle{100};
+    static ProcessAsyncTimerPort encoderTimer(&encoderTimerHandle);
+
+    // 设置回调函数
+    encoderTimer.timElapsedCompleteCallback = []()
+    {
+        static bool first = true;
+        static TickType_t lastTick = 0;
+
+        TickType_t nowTick = xTaskGetTickCount();
+
+        // 第一次回调
+        if(first)
+        {
+            lastTick = nowTick;
+            first = false;
+
+            gEncoderController->sample(0.0f);
+
+            return;
+        }
+
+        // 后续的回调
+        TickType_t elapsed = nowTick - lastTick;
+
+        if(elapsed == 0)
+            return;
+
+        lastTick = nowTick;
+        // 注意上面计算的elapsed的单位是Tick，而不是s，所以这里要进行单位转换
+        float dt = static_cast<float>(elapsed) / configTICK_RATE_HZ;
+
+        gEncoderController->sample(dt);
+    };
 }
 
 
@@ -204,7 +253,7 @@ extern "C" void vLed2_Task(void *argument)
 
         // 滑行
         gMotorController->stop(0, 0);
-        gMotorController->stop(1, 1);
+        gMotorController->stop(1, 0);
         vTaskDelay(pdMS_TO_TICKS(100));
 
         // 反转
@@ -228,7 +277,7 @@ extern "C" void vLed2_Task(void *argument)
 
         // 滑行
         gMotorController->stop(0, 0);
-        gMotorController->stop(1, 1);
+        gMotorController->stop(1, 0);
         vTaskDelay(pdMS_TO_TICKS(100));
     }
     #endif
@@ -301,7 +350,9 @@ extern "C" void vProcess_Task(void *argument)
     baifu::FrameParser parser;
     baifu::FrameDecoder decoder;
     configASSERT(gMotorController != nullptr);
-    baifu::AppVisitor visitor(*gMotorController);
+    configASSERT(gEncoderController != nullptr);
+
+    baifu::AppVisitor visitor(*gMotorController, *gEncoderController);
 
     Message m{};
 

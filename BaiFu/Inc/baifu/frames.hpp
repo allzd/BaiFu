@@ -13,7 +13,8 @@ namespace baifu
     {
         FT_Ping = 0x01,
         FT_MotorMove = 0x02,
-        FT_MotorStop = 0x03
+        FT_MotorStop = 0x03,
+        FT_EncoderGetValues = 0x07
     };
 
     /**
@@ -31,6 +32,7 @@ namespace baifu
     struct PingFrame;
     struct MotorSpeedFrame;
     struct MotorStopFrame;
+    struct EncoderGetValuesFrame;
 
     /**
      * @brief 数据帧业务层抽象基类
@@ -41,6 +43,7 @@ namespace baifu
         virtual void visit(const PingFrame &f) = 0;
         virtual void visit(const MotorSpeedFrame &f) = 0;
         virtual void visit(const MotorStopFrame &f) = 0;
+        virtual void visit(const EncoderGetValuesFrame &f) = 0;
     };
 
     /**
@@ -94,6 +97,19 @@ namespace baifu
         uint8_t brake = 0;
 
         MotorStopFrame() : Frame(FT_MotorStop) {}
+
+        void accept(FrameVisitor &v) const override
+        {
+            v.visit(*this);
+        }
+    };
+
+    /**
+     * @brief 查询编码器类
+     */
+    struct EncoderGetValuesFrame : public Frame
+    {
+        EncoderGetValuesFrame() : Frame(FT_EncoderGetValues) {}
 
         void accept(FrameVisitor &v) const override
         {

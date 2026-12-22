@@ -40,12 +40,21 @@ namespace baifu
     };
 
     /**
-     * @brief PWM输出类
+     * @brief PWM输出基类
      */
     class PWMTimer : public Timer
     {
     public:
         virtual void setPulses(int16_t pulse1, int16_t pulse2, int16_t pulse3, int16_t pulse4) = 0;
+    };
+
+    /**
+     * @brief 编码器接口基类
+     */
+    class CountTimer : public Timer
+    {
+    public:
+        virtual int32_t count() = 0;
     };
 }
 
